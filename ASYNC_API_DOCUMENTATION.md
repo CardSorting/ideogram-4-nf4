@@ -19,7 +19,9 @@ The request body must omit `model` or set it to `"ideogram-4-nf4"`. Any other va
 ## Behavior Notes
 
 - Jobs are stored in Modal state and generated in the background by the `IdeogramInference` worker.
-- Completed images are stored as `{job_id}.png` in the Modal Hugging Face cache volume and returned as raw PNG bytes.
+- Completed images are stored in-memory in the `modal.Dict` store (`jobs[job_id]["image"]`) for low-latency retrieval and returned directly as raw PNG bytes, bypassing slow volume synchronization steps.
+- As a secondary fallback, a copy of the generated image is written to the persistent Hugging Face cache volume (`/root/.cache/huggingface/{job_id}.png`).
+- Image generation is optimized for maximum speed using single-pass inference. The image quality gate assessments and retry loops have been completely removed.
 - Defaults are `width=1024`, `height=1024`, and `sampler_preset="V4_DEFAULT_20"`.
 - `steps` and `cfg` are optional overrides. If either is supplied, the worker uses constant guidance instead of a named sampler preset.
 - `base_resolution`, `aspect_ratio`, `negative_prompt`, `scheduler`, `pag_scale`, and `sag_scale` are accepted for migration compatibility.
